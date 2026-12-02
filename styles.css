@@ -911,3 +911,99 @@ h1{font-size:clamp(3.25rem,6.3vw,6.7rem);max-width:9.2ch;margin-top:24px}h1 em{f
 .lang-switch span{color:#353b3b}
 @media(max-width:1100px){.lang-switch{margin-left:auto;margin-right:6px}}
 @media(max-width:760px){.lang-switch{order:2;margin-left:auto}.menu-toggle{order:3}.lang-switch button{padding:8px 6px}}
+
+
+/* v5.4f — Industrial applications */
+.industrial-section{position:relative}
+.industrial-head p{max-width:680px}
+.industrial-explorer{
+  border:1px solid var(--line);
+  background:linear-gradient(145deg,rgba(255,255,255,.018),transparent 45%),#080a0a;
+}
+.industrial-tabs{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  border-bottom:1px solid var(--line)
+}
+.industrial-tabs button{
+  appearance:none;border:0;border-right:1px solid var(--line);background:#090b0b;
+  color:#9ba4a4;padding:14px 12px;text-align:left;cursor:pointer;min-height:74px;
+  display:grid;grid-template-columns:24px 1fr;grid-template-rows:auto auto;column-gap:8px
+}
+.industrial-tabs button:last-child{border-right:0}
+.industrial-tabs button>span{
+  grid-row:1/3;color:#606969;font:800 .55rem var(--mono);padding-top:2px
+}
+.industrial-tabs button>b{font:800 .72rem var(--mono);letter-spacing:.05em;color:#d7dddd}
+.industrial-tabs button>small{font:600 .56rem var(--mono);color:#717a7a;margin-top:4px}
+.industrial-tabs button:hover,.industrial-tabs button.active{
+  background:rgba(252,200,0,.055);box-shadow:inset 0 -2px 0 var(--accent)
+}
+.industrial-tabs button.active>b,.industrial-tabs button.active>span{color:var(--accent)}
+
+.industrial-panel{
+  display:grid;grid-template-columns:minmax(260px,.62fr) minmax(0,1.38fr);gap:20px;
+  padding:22px
+}
+.industrial-panel[hidden]{display:none!important}
+.industrial-copy{
+  padding:8px 10px 8px 4px;display:flex;flex-direction:column;justify-content:center
+}
+.industrial-copy>span{
+  color:var(--accent);font:800 .61rem var(--mono);letter-spacing:.11em
+}
+.industrial-copy h3{
+  margin:8px 0 10px;font-size:clamp(1.25rem,2.1vw,2rem);line-height:1.03
+}
+.industrial-copy p{margin:0;color:#a9b1b1;font-size:.82rem;line-height:1.58}
+.industrial-facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+.industrial-facts span{
+  padding:7px 9px;border-left:2px solid #4a5050;background:#0d0f0f;
+  color:#aeb7b7;font:700 .55rem var(--mono);letter-spacing:.07em
+}
+
+.industrial-gallery{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0
+}
+.industrial-gallery-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.industrial-gallery button{
+  appearance:none;border:1px solid var(--line);background:#050606;padding:0;
+  cursor:zoom-in;overflow:hidden;position:relative;min-width:0
+}
+.industrial-gallery button:hover{border-color:rgba(252,200,0,.62)}
+.industrial-gallery img{
+  display:block;width:100%;height:270px;object-fit:contain;background:#030404;
+  transition:transform .18s ease,opacity .18s ease
+}
+.industrial-gallery button:hover img{transform:scale(1.015);opacity:.93}
+.industrial-gallery small{
+  display:block;padding:8px 10px;text-align:left;color:#949d9d;
+  font:700 .55rem var(--mono);letter-spacing:.07em
+}
+.industrial-heavy-grid{
+  display:grid;grid-template-columns:minmax(230px,.6fr) minmax(0,1.4fr);gap:10px
+}
+.industrial-platform{
+  margin:0;border:1px solid var(--line);background:#030404;display:grid;place-items:center;
+  min-height:330px;position:relative;overflow:hidden
+}
+.industrial-platform img{display:block;width:100%;max-height:320px;object-fit:contain}
+.industrial-platform figcaption{
+  position:absolute;bottom:9px;left:9px;padding:6px 8px;background:rgba(0,0,0,.76);
+  border:1px solid rgba(255,255,255,.1);font:700 .55rem var(--mono);color:#c7cece
+}
+
+@media(max-width:980px){
+  .industrial-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .industrial-tabs button:nth-child(3){border-right:0}
+  .industrial-panel{grid-template-columns:1fr}
+  .industrial-heavy-grid{grid-template-columns:1fr}
+}
+@media(max-width:720px){
+  .industrial-tabs{grid-template-columns:1fr 1fr}
+  .industrial-tabs button:nth-child(3){border-right:1px solid var(--line)}
+  .industrial-tabs button:nth-child(even){border-right:0}
+  .industrial-panel{padding:14px}
+  .industrial-gallery,.industrial-gallery-3{grid-template-columns:1fr}
+  .industrial-gallery img{height:auto;max-height:360px}
+  .industrial-platform{min-height:260px}
+}

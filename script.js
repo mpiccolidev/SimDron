@@ -960,6 +960,35 @@
   $('#sensorImageZoom')?.addEventListener('click', openSensor);
   sensorImg?.addEventListener('click', openSensor);
 
+
+  const industrialTabs = $$('[data-industrial-tab]');
+  const industrialPanels = $$('[data-industrial-panel]');
+  const setIndustrial = key => {
+    industrialTabs.forEach(btn => {
+      const active = btn.dataset.industrialTab === key;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    industrialPanels.forEach(panel => {
+      const active = panel.dataset.industrialPanel === key;
+      panel.classList.toggle('active', active);
+      panel.hidden = !active;
+    });
+  };
+  industrialTabs.forEach(btn => btn.addEventListener('click', () => setIndustrial(btn.dataset.industrialTab)));
+
+  $$('[data-industrial-image]').forEach(btn => btn.addEventListener('click', () => {
+    const panel = btn.closest('[data-industrial-panel]');
+    if (!panel) return;
+    const buttons = $$('[data-industrial-image]', panel);
+    const gallery = buttons.map(b => {
+      const img = $('img', b);
+      const label = $('small', b)?.textContent || 'INDUSTRIAL VIEW';
+      return {src:img?.getAttribute('src'), title:label, caption:img?.alt || label, alt:img?.alt || label};
+    });
+    openViewer(gallery, Math.max(0, buttons.indexOf(btn)));
+  }));
+
   $$('[data-close-image]').forEach(el => el.addEventListener('click', closeViewer));
   prev?.addEventListener('click', () => { current -= 1; paint(); });
   next?.addEventListener('click', () => { current += 1; paint(); });

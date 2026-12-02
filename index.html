@@ -343,6 +343,101 @@
       </div>
     </section>
 
+
+    <section class="section industrial-section" id="industrial">
+      <div class="shell">
+        <div class="section-head reveal industrial-head">
+          <div>
+            <div class="section-marker">05B / INDUSTRIAL USE</div>
+            <h2>CAPACIDADES PARA INSPECCIÓN, RELEVAMIENTO Y OPERACIONES INDUSTRIALES.</h2>
+          </div>
+          <p>SimDron amplía el entrenamiento más allá del vuelo básico mediante perfiles Enterprise y Heavy Lift, sensoreo LiDAR, un OSD de nueva generación, visualización térmica avanzada y configuraciones de carga para tareas técnicas, logísticas y agro.</p>
+        </div>
+
+        <div class="industrial-explorer reveal" data-delay="60">
+          <div class="industrial-tabs" role="tablist" aria-label="Capacidades de uso industrial">
+            <button class="active" type="button" data-industrial-tab="lidar" role="tab" aria-selected="true"><span>01</span><b>LiDAR</b><small>Point cloud / ranging</small></button>
+            <button type="button" data-industrial-tab="osd" role="tab" aria-selected="false"><span>02</span><b>OSD NG</b><small>Situational display</small></button>
+            <button type="button" data-industrial-tab="thermal" role="tab" aria-selected="false"><span>03</span><b>THERMAL</b><small>Improved gradients</small></button>
+            <button type="button" data-industrial-tab="enterprise" role="tab" aria-selected="false"><span>04</span><b>ENTERPRISE</b><small>Inspection / ISR</small></button>
+            <button type="button" data-industrial-tab="heavy" role="tab" aria-selected="false"><span>05</span><b>HEAVY LIFT</b><small>Cargo / Agro</small></button>
+          </div>
+
+          <div class="industrial-panels">
+            <article class="industrial-panel active" data-industrial-panel="lidar">
+              <div class="industrial-copy">
+                <span>SENSOR STACK / LiDAR</span>
+                <h3>LECTURA ESPACIAL Y NUBE DE PUNTOS.</h3>
+                <p>El perfil LiDAR incorpora una representación espacial de puntos dentro del OSD para complementar la cámara visible y reforzar la percepción de geometría, distancia y obstáculos durante tareas de inspección o navegación técnica.</p>
+                <div class="industrial-facts"><span>POINT CLOUD</span><span>RANGE</span><span>OBSTACLES</span><span>OSD NG</span></div>
+              </div>
+              <div class="industrial-gallery">
+                <button type="button" data-industrial-image><img src="assets/industrial-lidar-01.webp" alt="Visualización LiDAR integrada al OSD NG de SimDron" loading="lazy"><small>LIDAR / POINT CLOUD 01</small></button>
+                <button type="button" data-industrial-image><img src="assets/industrial-lidar-02.webp" alt="Visualización LiDAR y percepción espacial en SimDron" loading="lazy"><small>LIDAR / POINT CLOUD 02</small></button>
+              </div>
+            </article>
+
+            <article class="industrial-panel" data-industrial-panel="osd" hidden>
+              <div class="industrial-copy">
+                <span>OPERATOR INTERFACE / OSD NG</span>
+                <h3>TELEMETRÍA Y SENSORES EN UNA INTERFAZ DE NUEVA GENERACIÓN.</h3>
+                <p>El OSD NG concentra estado de plataforma, telemetría, navegación, cámaras y capas de sensor dentro de una interfaz orientada a perfiles Enterprise, manteniendo la operación y el sensoreo en una única lectura.</p>
+                <div class="industrial-facts"><span>TELEMETRY</span><span>MAP</span><span>SENSOR LAYERS</span><span>PLATFORM STATUS</span></div>
+              </div>
+              <div class="industrial-gallery">
+                <button type="button" data-industrial-image><img src="assets/industrial-lidar-01.webp" alt="OSD NG con datos LiDAR y telemetría" loading="lazy"><small>OSD NG / LIDAR</small></button>
+                <button type="button" data-industrial-image><img src="assets/industrial-thermal-whitehot.webp" alt="OSD NG en modo térmico durante operación nocturna" loading="lazy"><small>OSD NG / THERMAL</small></button>
+              </div>
+            </article>
+
+            <article class="industrial-panel" data-industrial-panel="thermal" hidden>
+              <div class="industrial-copy">
+                <span>MULTISPECTRAL / THERMAL</span>
+                <h3>GRADIENTES TÉRMICOS MEJORADOS.</h3>
+                <p>Los modos térmicos permiten alternar distintas representaciones para mejorar contraste y lectura según el entorno. La interfaz permite seleccionar gradientes y comparar materiales, fuentes térmicas y objetos con una lógica de operación común.</p>
+                <div class="industrial-facts"><span>WHITE HOT</span><span>BLACK HOT</span><span>IRON / RAINBOW</span><span>FLIR</span></div>
+              </div>
+              <div class="industrial-gallery industrial-gallery-3">
+                <button type="button" data-industrial-image><img src="assets/industrial-thermal-whitehot.webp" alt="Visualización térmica White Hot en SimDron" loading="lazy"><small>WHITE HOT</small></button>
+                <button type="button" data-industrial-image><img src="assets/industrial-thermal-gradient.webp" alt="Visualización térmica de gradiente en SimDron" loading="lazy"><small>THERMAL GRADIENT</small></button>
+                <button type="button" data-industrial-image><img src="assets/industrial-thermal-menu.webp" alt="Selector de gradientes térmicos de SimDron" loading="lazy"><small>GRADIENT SELECTOR</small></button>
+              </div>
+            </article>
+
+            <article class="industrial-panel" data-industrial-panel="enterprise" hidden>
+              <div class="industrial-copy">
+                <span>PLATFORM / ENTERPRISE</span>
+                <h3>PERFILES DE INSPECCIÓN Y SENSOREO.</h3>
+                <p>Las plataformas Enterprise amplían el entrenamiento hacia inspección, observación y adquisición de información mediante sensores avanzados, interfaces específicas y procedimientos de operación adaptados a tareas profesionales.</p>
+                <div class="industrial-facts"><span>ENTERPRISE</span><span>LiDAR</span><span>THERMAL</span><span>INSPECTION</span></div>
+              </div>
+              <div class="industrial-gallery">
+                <button type="button" data-industrial-image><img src="assets/industrial-enterprise.webp" alt="Dron Enterprise de SimDron" loading="lazy"><small>ENTERPRISE PLATFORM</small></button>
+                <button type="button" data-industrial-image><img src="assets/industrial-dock.webp" alt="Dron Enterprise operando con estación de despliegue" loading="lazy"><small>DEPLOYMENT / DOCK</small></button>
+              </div>
+            </article>
+
+            <article class="industrial-panel" data-industrial-panel="heavy" hidden>
+              <div class="industrial-copy">
+                <span>PLATFORM / HEAVY LIFT</span>
+                <h3>CARGA, LOGÍSTICA Y APLICACIONES AGRO.</h3>
+                <p>El perfil Heavy Lift representa plataformas de mayor capacidad para prácticas de transporte de carga y tareas agro. El sistema admite configuraciones de payload, operaciones con carga suspendida y módulos específicos de aplicación.</p>
+                <div class="industrial-facts"><span>HEAVY LIFT</span><span>CARGO</span><span>SLING</span><span>AGRO</span></div>
+              </div>
+              <div class="industrial-heavy-grid">
+                <figure class="industrial-platform"><img src="assets/industrial-heavy-lift.webp" alt="Dron Heavy Lift de SimDron" loading="lazy"><figcaption>HEAVY LIFT PLATFORM</figcaption></figure>
+                <div class="industrial-gallery industrial-gallery-3">
+                  <button type="button" data-industrial-image><img src="assets/industrial-agro-ui.webp" alt="Configuración agro y fumigación en SimDron" loading="lazy"><small>AGRO / SPRAY</small></button>
+                  <button type="button" data-industrial-image><img src="assets/industrial-cargo-sling.webp" alt="Carga suspendida mediante slinga en SimDron" loading="lazy"><small>CARGO / SLING</small></button>
+                  <button type="button" data-industrial-image><img src="assets/industrial-cargo-flight.webp" alt="Dron Heavy Lift transportando carga en SimDron" loading="lazy"><small>HEAVY LIFT / FLIGHT</small></button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="section map-section" id="cartografia">
       <div class="shell">
         <div class="section-head reveal">
@@ -503,6 +598,11 @@
             <img data-youtube-thumb="p0kb5JL1Hys" alt="SimDron gameplay 10" loading="lazy" />
             <span class="play">▶</span>
             <span class="video-meta"><small>GAMEPLAY / 10</small><b>SIMDRON — FIELD TEST 10</b></span>
+          </button>
+          <button class="video-card gameplay-card" data-youtube="g5sm-b50pIU" aria-label="Reproducir gameplay industrial OSD NG LiDAR FLIR">
+            <img data-youtube-thumb="g5sm-b50pIU" alt="SimDron OSD NG LiDAR y FLIR" loading="lazy" />
+            <span class="play">▶</span>
+            <span class="video-meta"><small>INDUSTRIAL / 11</small><b>OSD NG — LiDAR / FLIR</b></span>
           </button>
         </div>
       </div>
