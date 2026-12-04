@@ -95,6 +95,9 @@
     const [keyTick, setKeyTick] = useState(0);
     const [inputTick, setInputTick] = useState(0);
     const [inputProfile, setInputProfile] = useState('AUTO');
+    const [axisInvert, setAxisInvert] = useState({ roll:false, pitch:false, throttle:false, yaw:false });
+    const [calibrating, setCalibrating] = useState(false);
+    const [calibrationStep, setCalibrationStep] = useState(null);
     const [inputDevice, setInputDevice] = useState({ connected: false, name: 'KEYBOARD / TOUCH', profile: 'KEYBOARD', index: -1 });
     const [telemetry, setTelemetry] = useState({ mode: 'ANGLE', throttle: 50, alt: 12, roll: 0, pitch: 0, yaw: 0 });
 
@@ -112,6 +115,8 @@
     const modeRef = useRef(mode);
     const keysRef = useRef(new Set());
     const inputProfileRef = useRef(inputProfile);
+    const axisInvertRef = useRef(axisInvert);
+    const calibrationRef = useRef(null);
     const padRef = useRef({ connected:false, index:-1, name:'', profile:'KEYBOARD', left:{x:0,y:0}, right:{x:0,y:0} });
     const stateRef = useRef({ roll: 0, pitch: 0, yaw: 0, alt: 12, x: 0, z: 0, vx: 0, vz: 0 });
     const telemetryClock = useRef(0);
@@ -122,6 +127,7 @@
     useEffect(() => { rightRef.current = rightStick; }, [rightStick]);
     useEffect(() => { modeRef.current = mode; }, [mode]);
     useEffect(() => { inputProfileRef.current = inputProfile; }, [inputProfile]);
+    useEffect(() => { axisInvertRef.current = axisInvert; }, [axisInvert]);
 
     const clearKeys = () => {
       if (keysRef.current.size) {
@@ -141,6 +147,8 @@
       const value = deadzone(clamp(raw, -1, 1));
       return invert ? -value : value;
     };
+
+    const applyInvert = (name, value) => axisInvertRef.current?.[name] ? -value : value;
 
     const detectPadProfile = (pad) => {
       const id = String(pad?.id || '').toLowerCase();
@@ -162,25 +170,52 @@
         // Browser Gamepad API is zero-based: 0/1/2/3.
         return {
           profile,
-          left:  { x: axis(pad, 3, false), y: axis(pad, 2, true)  }, // yaw / throttle
-          right: { x: axis(pad, 0, false), y: axis(pad, 1, true)  }  // roll / pitch
+          left:  { x: applyInvert('yaw', axis(pad, 3, false)), y: applyInvert('throttle', axis(pad, 2, true))  }, // yaw / throttle
+          right: { x: applyInvert('roll', axis(pad, 0, false)), y: applyInvert('pitch', axis(pad, 1, true))  }  // roll / pitch
         };
       }
 
       if (profile === 'GAMEPAD') {
         return {
           profile,
-          left:  { x: axis(pad, 0, false), y: axis(pad, 1, true) },
-          right: { x: axis(pad, 2, false), y: axis(pad, 3, true) }
+          left:  { x: applyInvert('yaw', axis(pad, 0, false)), y: applyInvert('throttle', axis(pad, 1, true)) },
+          right: { x: applyInvert('roll', axis(pad, 2, false)), y: applyInvert('pitch', axis(pad, 3, true)) }
         };
       }
 
       // Generic USB joystick / RC adapter fallback.
       return {
         profile,
-        left:  { x: axis(pad, 0, false), y: axis(pad, 1, true) },
-        right: { x: axis(pad, 2, false), y: axis(pad, 3, true) }
+        left:  { x: applyInvert('yaw', axis(pad, 0, false)), y: applyInvert('throttle', axis(pad, 1, true)) },
+        right: { x: applyInvert('roll', axis(pad, 2, false)), y: applyInvert('pitch', axis(pad, 3, true)) }
       };
+    };
+
+
+    const toggleInvert = (name) => {
+      setAxisInvert(prev => ({ ...prev, [name]: !prev[name] }));
+    };
+
+    const calibrationAxes = [
+      { key:'throttle', label:'THROTTLE', prompt:'Move THROTTLE fully UP, then release.' },
+      { key:'yaw',      label:'YAW',      prompt:'Move YAW fully RIGHT, then release.' },
+      { key:'pitch',    label:'PITCH',    prompt:'Move PITCH fully FORWARD, then release.' },
+      { key:'roll',     label:'ROLL',     prompt:'Move ROLL fully RIGHT, then release.' }
+    ];
+
+    const startCalibration = () => {
+      const pad = findActivePad();
+      if (!pad) return;
+      const neutral = Array.from(pad.axes || [], v => Number(v || 0));
+      calibrationRef.current = { step:0, neutral, best:null, started:performance.now() };
+      setCalibrating(true);
+      setCalibrationStep(calibrationAxes[0]);
+    };
+
+    const stopCalibration = () => {
+      calibrationRef.current = null;
+      setCalibrating(false);
+      setCalibrationStep(null);
     };
 
     const findActivePad = () => {
@@ -519,6 +554,37 @@
         let pl = {x:0,y:0};
         let pr = {x:0,y:0};
         if (pad) {
+          const cal = calibrationRef.current;
+          if (cal) {
+            const nowAxes = Array.from(pad.axes || [], v => Number(v || 0));
+            let best = cal.best;
+            for (let i = 0; i < nowAxes.length; i++) {
+              const delta = Math.abs((nowAxes[i] || 0) - (cal.neutral[i] || 0));
+              if (!best || delta > best.delta) best = { axis:i, delta, value:nowAxes[i] || 0 };
+            }
+            cal.best = best;
+
+            if (best && best.delta > 0.55 && now - cal.started > 250) {
+              const stepInfo = calibrationAxes[cal.step];
+              const positiveExpected = true;
+              const naturalPositive = best.value > (cal.neutral[best.axis] || 0);
+              const shouldInvert = positiveExpected ? !naturalPositive : naturalPositive;
+
+              setAxisInvert(prev => ({ ...prev, [stepInfo.key]: shouldInvert }));
+
+              cal.step += 1;
+              cal.best = null;
+              cal.neutral = nowAxes;
+              cal.started = now;
+
+              if (cal.step >= calibrationAxes.length) {
+                stopCalibration();
+              } else {
+                setCalibrationStep(calibrationAxes[cal.step]);
+              }
+            }
+          }
+
           const values = readPad(pad, inputProfileRef.current);
           pl = values.left;
           pr = values.right;
@@ -691,6 +757,31 @@
                   onClick: () => setInputProfile(p)
                 }, p)
               )
+            ),
+            h('div', { className: 'controller-invert-grid' },
+              ...[
+                ['roll','INV ROLL'],
+                ['pitch','INV PITCH'],
+                ['throttle','INV THR'],
+                ['yaw','INV YAW']
+              ].map(([key,label]) =>
+                h('button', {
+                  key,
+                  type:'button',
+                  className: axisInvert[key] ? 'active' : '',
+                  onClick: () => toggleInvert(key)
+                }, label)
+              )
+            ),
+            h('button', {
+              type:'button',
+              className:`controller-calibrate${calibrating ? ' active' : ''}`,
+              disabled:!inputDevice.connected,
+              onClick: calibrating ? stopCalibration : startCalibration
+            }, calibrating ? 'CANCEL CALIBRATION' : 'CALIBRATE CONTROLLER'),
+            calibrating && calibrationStep && h('div', { className:'controller-calibration-hint' },
+              h('b', null, calibrationStep.label),
+              h('span', null, calibrationStep.prompt)
             )
           ),
           h('div', { className: 'stick-zone' },

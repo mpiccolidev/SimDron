@@ -1042,3 +1042,35 @@ h1{font-size:clamp(3.25rem,6.3vw,6.7rem);max-width:9.2ch;margin-top:24px}h1 em{f
 @media(max-width:760px){
   .controller-status{display:none}
 }
+
+
+/* v5.4h — controller calibration / per-axis inversion */
+.controller-invert-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px
+}
+.controller-invert-grid button{
+  min-height:26px;border:1px solid #2c3333;background:#0b0d0d;color:#7f8989;
+  font:800 .48rem var(--mono);cursor:pointer
+}
+.controller-invert-grid button.active{
+  border-color:#ff9f43;background:rgba(255,159,67,.08);color:#ffb86b
+}
+.controller-calibrate{
+  width:100%;margin-top:6px;min-height:31px;border:1px solid #3a4242;
+  background:#0c0f0f;color:#c5cdcd;font:800 .5rem var(--mono);cursor:pointer
+}
+.controller-calibrate:hover{border-color:var(--accent);color:#fff}
+.controller-calibrate.active{
+  border-color:var(--accent);background:rgba(252,200,0,.08);color:var(--accent)
+}
+.controller-calibrate:disabled{opacity:.38;cursor:not-allowed}
+.controller-calibration-hint{
+  margin-top:6px;padding:8px;border-left:2px solid var(--accent);background:#0b0d0d;
+  display:flex;flex-direction:column;gap:3px
+}
+.controller-calibration-hint b{
+  color:var(--accent);font:800 .52rem var(--mono);letter-spacing:.06em
+}
+.controller-calibration-hint span{
+  color:#a2abab;font:600 .5rem var(--mono);line-height:1.35
+}
