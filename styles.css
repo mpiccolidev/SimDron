@@ -1007,3 +1007,38 @@ h1{font-size:clamp(3.25rem,6.3vw,6.7rem);max-width:9.2ch;margin-top:24px}h1 em{f
   .industrial-gallery img{height:auto;max-height:360px}
   .industrial-platform{min-height:260px}
 }
+
+
+/* v5.4g — Gamepad / STARTRC input for flight demonstrator */
+.controller-status{
+  border:1px solid var(--line);
+  background:#070909;
+  padding:10px;
+}
+.controller-status.connected{border-color:rgba(98,239,138,.38)}
+.controller-status-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  font:800 .54rem var(--mono);letter-spacing:.07em
+}
+.controller-status-head span{color:#717b7b}
+.controller-status-head b{color:#aeb7b7}
+.controller-status.connected .controller-status-head b{color:#62ef8a}
+.controller-status>small{
+  display:block;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  color:#768080;font:600 .5rem var(--mono)
+}
+.controller-profiles{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:9px
+}
+.controller-profiles button{
+  min-height:27px;border:1px solid #2c3333;background:#0b0d0d;color:#8f9898;
+  font:800 .5rem var(--mono);cursor:pointer
+}
+.controller-profiles button:hover{border-color:#6d7676;color:#fff}
+.controller-profiles button.active{
+  border-color:var(--accent);background:rgba(252,200,0,.08);color:var(--accent)
+}
+
+@media(max-width:760px){
+  .controller-status{display:none}
+}

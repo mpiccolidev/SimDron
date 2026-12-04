@@ -65,7 +65,7 @@
           }
         })
       ),
-      h('div', { className: 'stick-axis' }, left ? 'W/S · THR  |  A/D · YAW' : '↑/↓ · PITCH  |  ←/→ · ROLL')
+      h('div', { className: 'stick-axis' }, left ? 'W/S · THR  |  A/D · YAW  |  L-STICK / RC' : '↑/↓ · PITCH  |  ←/→ · ROLL  |  R-STICK / RC')
     );
   }
 
@@ -93,6 +93,9 @@
     const [leftStick, setLeftStick] = useState({ x: 0, y: 0 });
     const [rightStick, setRightStick] = useState({ x: 0, y: 0 });
     const [keyTick, setKeyTick] = useState(0);
+    const [inputTick, setInputTick] = useState(0);
+    const [inputProfile, setInputProfile] = useState('AUTO');
+    const [inputDevice, setInputDevice] = useState({ connected: false, name: 'KEYBOARD / TOUCH', profile: 'KEYBOARD', index: -1 });
     const [telemetry, setTelemetry] = useState({ mode: 'ANGLE', throttle: 50, alt: 12, roll: 0, pitch: 0, yaw: 0 });
 
     const canvasRef = useRef(null);
@@ -108,24 +111,83 @@
     const rightRef = useRef(rightStick);
     const modeRef = useRef(mode);
     const keysRef = useRef(new Set());
+    const inputProfileRef = useRef(inputProfile);
+    const padRef = useRef({ connected:false, index:-1, name:'', profile:'KEYBOARD', left:{x:0,y:0}, right:{x:0,y:0} });
     const stateRef = useRef({ roll: 0, pitch: 0, yaw: 0, alt: 12, x: 0, z: 0, vx: 0, vz: 0 });
     const telemetryClock = useRef(0);
     const activeRef = useRef(true);
     const frameRef = useRef(0);
-    const fiberRef = useRef(null);
-    const fiberPointsRef = useRef([]);
-    const fiberAnchorLocalRef = useRef(null);
-    const fiberFrameRef = useRef(0);
 
     useEffect(() => { leftRef.current = leftStick; }, [leftStick]);
     useEffect(() => { rightRef.current = rightStick; }, [rightStick]);
     useEffect(() => { modeRef.current = mode; }, [mode]);
+    useEffect(() => { inputProfileRef.current = inputProfile; }, [inputProfile]);
 
     const clearKeys = () => {
       if (keysRef.current.size) {
         keysRef.current.clear();
         setKeyTick(v => v + 1);
       }
+    };
+
+    const deadzone = (v, dz = .075) => {
+      const a = Math.abs(v || 0);
+      if (a <= dz) return 0;
+      return Math.sign(v) * clamp((a - dz) / (1 - dz), 0, 1);
+    };
+
+    const axis = (pad, i, invert = false) => {
+      const raw = Number(pad?.axes?.[i] ?? 0);
+      const value = deadzone(clamp(raw, -1, 1));
+      return invert ? -value : value;
+    };
+
+    const detectPadProfile = (pad) => {
+      const id = String(pad?.id || '').toLowerCase();
+      if (id.includes('startrc') || id.includes('star rc') || id.includes('s8 joystick')) return 'STARTRC';
+      if (pad?.mapping === 'standard') return 'GAMEPAD';
+      return 'JOYSTICK';
+    };
+
+    const readPad = (pad, forcedProfile = 'AUTO') => {
+      if (!pad) return { left:{x:0,y:0}, right:{x:0,y:0}, profile:'KEYBOARD' };
+      const detected = detectPadProfile(pad);
+      const profile = forcedProfile === 'AUTO' ? detected : forcedProfile;
+
+      // Mode 2 virtual sticks:
+      // left  = throttle (Y) + yaw (X)
+      // right = pitch (Y) + roll (X)
+      if (profile === 'STARTRC') {
+        // STARTRC S8 documentation exposes Roll/Pitch/Throttle/Yaw as axes 1/2/3/4.
+        // Browser Gamepad API is zero-based: 0/1/2/3.
+        return {
+          profile,
+          left:  { x: axis(pad, 3, false), y: axis(pad, 2, true)  }, // yaw / throttle
+          right: { x: axis(pad, 0, false), y: axis(pad, 1, true)  }  // roll / pitch
+        };
+      }
+
+      if (profile === 'GAMEPAD') {
+        return {
+          profile,
+          left:  { x: axis(pad, 0, false), y: axis(pad, 1, true) },
+          right: { x: axis(pad, 2, false), y: axis(pad, 3, true) }
+        };
+      }
+
+      // Generic USB joystick / RC adapter fallback.
+      return {
+        profile,
+        left:  { x: axis(pad, 0, false), y: axis(pad, 1, true) },
+        right: { x: axis(pad, 2, false), y: axis(pad, 3, true) }
+      };
+    };
+
+    const findActivePad = () => {
+      const pads = navigator.getGamepads?.() || [];
+      const remembered = padRef.current.index;
+      if (remembered >= 0 && pads[remembered]?.connected) return pads[remembered];
+      return Array.from(pads).find(Boolean) || null;
     };
 
     const reset = () => {
@@ -140,15 +202,6 @@
       if (rig) {
         rig.position.set(0, 0, 0);
         rig.rotationQuaternion = BABYLON.Quaternion.Identity();
-      }
-      const fiber = fiberRef.current;
-      if (fiber && aircraftRef.current && fiberAnchorLocalRef.current) {
-        const rig = aircraftRef.current;
-        rig.computeWorldMatrix(true);
-        const anchor = BABYLON.Vector3.TransformCoordinates(fiberAnchorLocalRef.current, rig.getWorldMatrix());
-        const pts = fiberPointsRef.current;
-        for (let i = 0; i < pts.length; i++) pts[i].copyFrom(anchor);
-        if (pts.length) BABYLON.MeshBuilder.CreateLines('fiberTrail', { points: pts, instance: fiber });
       }
       const camera = cameraRef.current;
       if (camera) {
@@ -191,6 +244,54 @@
         document.removeEventListener('visibilitychange', visibility);
       };
     }, []);
+
+    useEffect(() => {
+      const syncDevice = () => {
+        const pad = findActivePad();
+        if (!pad) {
+          padRef.current = { connected:false, index:-1, name:'', profile:'KEYBOARD', left:{x:0,y:0}, right:{x:0,y:0} };
+          setInputDevice({ connected:false, name:'KEYBOARD / TOUCH', profile:'KEYBOARD', index:-1 });
+          setInputTick(v => v + 1);
+          return;
+        }
+        const values = readPad(pad, inputProfileRef.current);
+        padRef.current = {
+          connected:true,
+          index:pad.index,
+          name:pad.id || `CONTROLLER ${pad.index + 1}`,
+          profile:values.profile,
+          left:values.left,
+          right:values.right
+        };
+        setInputDevice({
+          connected:true,
+          name:pad.id || `CONTROLLER ${pad.index + 1}`,
+          profile:values.profile,
+          index:pad.index
+        });
+        setInputTick(v => v + 1);
+      };
+
+      const connected = () => syncDevice();
+      const disconnected = () => syncDevice();
+      window.addEventListener('gamepadconnected', connected);
+      window.addEventListener('gamepaddisconnected', disconnected);
+      syncDevice();
+
+      return () => {
+        window.removeEventListener('gamepadconnected', connected);
+        window.removeEventListener('gamepaddisconnected', disconnected);
+      };
+    }, []);
+
+    useEffect(() => {
+      const pad = findActivePad();
+      if (!pad) return;
+      const values = readPad(pad, inputProfile);
+      padRef.current.profile = values.profile;
+      setInputDevice(d => ({ ...d, profile: values.profile }));
+      setInputTick(v => v + 1);
+    }, [inputProfile]);
 
     useEffect(() => {
       const pause = () => { activeRef.current = false; clearKeys(); };
@@ -369,20 +470,6 @@
 
         makeGrid(baseGroundYRef.current, maxDim);
 
-        // Visual fiber spool trail. The anchor sits near the lower-rear area of the
-        // aircraft rig and leaves a lightweight world-space line as the vehicle moves.
-        // It is deliberately visual-only and does not alter flight dynamics.
-        fiberAnchorLocalRef.current = new BABYLON.Vector3(0, -maxDim * .13, maxDim * .34);
-        aircraft.computeWorldMatrix(true);
-        const fiberAnchor = BABYLON.Vector3.TransformCoordinates(fiberAnchorLocalRef.current, aircraft.getWorldMatrix());
-        const fiberPoints = Array.from({ length: 180 }, () => fiberAnchor.clone());
-        fiberPointsRef.current = fiberPoints;
-        const fiber = BABYLON.MeshBuilder.CreateLines('fiberTrail', { points: fiberPoints, updatable: true }, scene);
-        fiber.color = new BABYLON.Color3(.98, .79, .18);
-        fiber.alpha = .72;
-        fiber.isPickable = false;
-        fiberRef.current = fiber;
-
         setLoaded(true);
       }).catch(err => {
         console.error('SimDron 3D model load error', err);
@@ -404,9 +491,6 @@
         cameraRef.current = null;
         sceneRef.current = null;
         engineRef.current = null;
-        fiberRef.current = null;
-        fiberPointsRef.current = [];
-        fiberAnchorLocalRef.current = null;
         scene.dispose();
         engine.dispose();
       };
@@ -431,12 +515,32 @@
         const r = rightRef.current;
         const keyAxis = (pos, neg) => (keys.has(pos) ? 1 : 0) - (keys.has(neg) ? 1 : 0);
 
-        const throttle = clamp(l.y + keyAxis('w', 's'), -1, 1);
-        const yawIn = clamp(l.x + keyAxis('d', 'a'), -1, 1);
-        // Mode 2: pushing the pitch stick forward / ArrowUp commands nose-down.
-        // Keep the on-screen stick moving upward, but invert the aerodynamic command.
-        const pitchIn = -clamp(r.y + keyAxis('arrowup', 'arrowdown'), -1, 1);
-        const rollIn = clamp(r.x + keyAxis('arrowright', 'arrowleft'), -1, 1);
+        const pad = findActivePad();
+        let pl = {x:0,y:0};
+        let pr = {x:0,y:0};
+        if (pad) {
+          const values = readPad(pad, inputProfileRef.current);
+          pl = values.left;
+          pr = values.right;
+
+          const prev = padRef.current;
+          const lastUi = prev.uiClock || 0;
+          padRef.current = {
+            connected:true, index:pad.index, name:pad.id || `CONTROLLER ${pad.index + 1}`,
+            profile:values.profile, left:pl, right:pr, uiClock:lastUi
+          };
+
+          // UI updates are throttled separately from flight dynamics.
+          if (now - lastUi > 80) {
+            padRef.current.uiClock = now;
+            setInputTick(v => v + 1);
+          }
+        }
+
+        const throttle = clamp(l.y + pl.y + keyAxis('w', 's'), -1, 1);
+        const yawIn = clamp(l.x + pl.x + keyAxis('d', 'a'), -1, 1);
+        const pitchIn = clamp(r.y + pr.y + keyAxis('arrowup', 'arrowdown'), -1, 1);
+        const rollIn = clamp(r.x + pr.x + keyAxis('arrowright', 'arrowleft'), -1, 1);
         const m = modeRef.current;
 
         if (m === 'ACRO') {
@@ -462,7 +566,7 @@
         // Pitch drives forward/back movement in the current yaw direction;
         // roll adds lateral movement. The camera follows but does not replace it.
         const yawR = rad(st.yaw);
-        const forward = -Math.sin(rad(st.pitch)) * 2.1;
+        const forward = Math.sin(rad(st.pitch)) * 2.1;
         const lateral = Math.sin(rad(st.roll)) * 1.7;
         const targetVx = Math.sin(yawR) * forward + Math.cos(yawR) * lateral;
         const targetVz = Math.cos(yawR) * forward - Math.sin(yawR) * lateral;
@@ -485,20 +589,6 @@
           rig.position.x = st.x * size * .22;
           rig.position.z = st.z * size * .22;
           rig.position.y = clamp((st.alt - 12) * size * .022, -size * .35, size * .65);
-
-          // Unspool a visual fiber line from the aircraft. Keep a fixed number of
-          // points so the Babylon line can be updated cheaply on desktop and mobile.
-          if (fiberRef.current && fiberAnchorLocalRef.current && fiberPointsRef.current.length) {
-            fiberFrameRef.current = (fiberFrameRef.current + 1) % 3;
-            if (fiberFrameRef.current === 0) {
-              rig.computeWorldMatrix(true);
-              const anchor = BABYLON.Vector3.TransformCoordinates(fiberAnchorLocalRef.current, rig.getWorldMatrix());
-              const pts = fiberPointsRef.current;
-              for (let i = 0; i < pts.length - 1; i++) pts[i].copyFrom(pts[i + 1]);
-              pts[pts.length - 1].copyFrom(anchor);
-              BABYLON.MeshBuilder.CreateLines('fiberTrail', { points: pts, instance: fiberRef.current });
-            }
-          }
         }
 
         if (camera && rig) {
@@ -531,19 +621,23 @@
 
     const visualSticks = useMemo(() => {
       void keyTick;
+      void inputTick;
       const keys = keysRef.current;
+      const pad = padRef.current;
+      const pl = pad.connected ? pad.left : {x:0,y:0};
+      const pr = pad.connected ? pad.right : {x:0,y:0};
       const keyAxis = (pos, neg) => (keys.has(pos) ? 1 : 0) - (keys.has(neg) ? 1 : 0);
       return {
         left: {
-          x: clamp(leftStick.x + keyAxis('d', 'a'), -1, 1),
-          y: clamp(leftStick.y + keyAxis('w', 's'), -1, 1)
+          x: clamp(leftStick.x + pl.x + keyAxis('d', 'a'), -1, 1),
+          y: clamp(leftStick.y + pl.y + keyAxis('w', 's'), -1, 1)
         },
         right: {
-          x: clamp(rightStick.x + keyAxis('arrowright', 'arrowleft'), -1, 1),
-          y: clamp(rightStick.y + keyAxis('arrowup', 'arrowdown'), -1, 1)
+          x: clamp(rightStick.x + pr.x + keyAxis('arrowright', 'arrowleft'), -1, 1),
+          y: clamp(rightStick.y + pr.y + keyAxis('arrowup', 'arrowdown'), -1, 1)
         }
       };
-    }, [leftStick, rightStick, keyTick]);
+    }, [leftStick, rightStick, keyTick, inputTick]);
 
     const modeCopy = {
       ACRO: 'Rate control. La actitud se conserva al soltar pitch o roll; el piloto debe corregirla manualmente.',
@@ -581,6 +675,23 @@
             h('div', null, h('span', null, 'A / D'), h('b', null, 'YAW')),
             h('div', null, h('span', null, '↑ / ↓'), h('b', null, 'PITCH')),
             h('div', null, h('span', null, '← / →'), h('b', null, 'ROLL'))
+          ),
+          h('div', { className: `controller-status${inputDevice.connected ? ' connected' : ''}` },
+            h('div', { className: 'controller-status-head' },
+              h('span', null, 'INPUT DEVICE'),
+              h('b', null, inputDevice.connected ? inputDevice.profile : 'KEYBOARD / TOUCH')
+            ),
+            h('small', { title: inputDevice.name }, inputDevice.connected ? inputDevice.name : 'Connect a USB / Bluetooth controller and move a stick'),
+            h('div', { className: 'controller-profiles' },
+              ...['AUTO','GAMEPAD','STARTRC'].map(p =>
+                h('button', {
+                  key:p,
+                  type:'button',
+                  className: inputProfile === p ? 'active' : '',
+                  onClick: () => setInputProfile(p)
+                }, p)
+              )
+            )
           ),
           h('div', { className: 'stick-zone' },
             h(VirtualStick, { side: 'left', value: visualSticks.left, onChange: setLeftStick }),
