@@ -880,6 +880,7 @@
   // Lightweight image viewer. It reuses already-loaded web previews; no extra library.
   const modal = $('#imageModal');
   const modalImg = $('#imageModalImage');
+  const modalStage = modalImg?.closest('.image-dialog-stage');
   const modalTitle = $('#imageModalTitle');
   const modalCaption = $('#imageModalCaption');
   const modalIndex = $('#imageModalIndex');
@@ -887,6 +888,126 @@
   const next = $('#imageNext');
   let items = [];
   let current = 0;
+
+  // Viewer zoom / pan
+  let viewerScale = 1;
+  let viewerX = 0;
+  let viewerY = 0;
+  let viewerDragging = false;
+  let viewerPointerId = null;
+  let viewerDragStartX = 0;
+  let viewerDragStartY = 0;
+  let viewerDragOriginX = 0;
+  let viewerDragOriginY = 0;
+
+  const clampViewerPan = () => {
+    if (!modalStage || !modalImg || viewerScale <= 1) {
+      viewerX = 0;
+      viewerY = 0;
+      return;
+    }
+    const stage = modalStage.getBoundingClientRect();
+    const img = modalImg.getBoundingClientRect();
+    const baseW = img.width / viewerScale;
+    const baseH = img.height / viewerScale;
+    const maxX = Math.max(0, (baseW * viewerScale - stage.width) / 2 + 80);
+    const maxY = Math.max(0, (baseH * viewerScale - stage.height) / 2 + 80);
+    viewerX = Math.max(-maxX, Math.min(maxX, viewerX));
+    viewerY = Math.max(-maxY, Math.min(maxY, viewerY));
+  };
+
+  const applyViewerTransform = () => {
+    if (!modalImg) return;
+    clampViewerPan();
+    modalImg.style.transform = `translate3d(${viewerX}px,${viewerY}px,0) scale(${viewerScale})`;
+    modalImg.style.cursor = viewerScale > 1
+      ? (viewerDragging ? 'grabbing' : 'grab')
+      : 'zoom-in';
+    modalStage?.classList.toggle('zoomed', viewerScale > 1.001);
+    modalStage?.classList.toggle('dragging', viewerDragging);
+  };
+
+  const resetViewerTransform = () => {
+    viewerScale = 1;
+    viewerX = 0;
+    viewerY = 0;
+    viewerDragging = false;
+    viewerPointerId = null;
+    applyViewerTransform();
+  };
+
+  const zoomViewerAt = (clientX, clientY, nextScale) => {
+    if (!modalStage) return;
+    const oldScale = viewerScale;
+    nextScale = Math.max(1, Math.min(5, nextScale));
+    if (Math.abs(nextScale - oldScale) < .001) return;
+
+    const rect = modalStage.getBoundingClientRect();
+    const focusX = clientX - (rect.left + rect.width / 2);
+    const focusY = clientY - (rect.top + rect.height / 2);
+    const ratio = nextScale / oldScale;
+
+    viewerX = focusX - (focusX - viewerX) * ratio;
+    viewerY = focusY - (focusY - viewerY) * ratio;
+    viewerScale = nextScale;
+
+    if (viewerScale <= 1.001) {
+      viewerScale = 1;
+      viewerX = 0;
+      viewerY = 0;
+    }
+    applyViewerTransform();
+  };
+
+  if (modalStage && !modalStage.querySelector('.image-viewer-hint')) {
+    const hint = document.createElement('div');
+    hint.className = 'image-viewer-hint';
+    hint.textContent = 'WHEEL: ZOOM  ·  DRAG: PAN  ·  DOUBLE CLICK: RESET';
+    modalStage.appendChild(hint);
+  }
+
+  modalStage?.addEventListener('wheel', e => {
+    if (!modal?.classList.contains('open')) return;
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+    zoomViewerAt(e.clientX, e.clientY, viewerScale * factor);
+  }, { passive:false });
+
+  modalImg?.addEventListener('dblclick', e => {
+    e.preventDefault();
+    if (viewerScale > 1.001) resetViewerTransform();
+    else zoomViewerAt(e.clientX, e.clientY, 2.25);
+  });
+
+  modalImg?.addEventListener('pointerdown', e => {
+    if (viewerScale <= 1.001) return;
+    viewerDragging = true;
+    viewerPointerId = e.pointerId;
+    viewerDragStartX = e.clientX;
+    viewerDragStartY = e.clientY;
+    viewerDragOriginX = viewerX;
+    viewerDragOriginY = viewerY;
+    modalImg.setPointerCapture?.(e.pointerId);
+    applyViewerTransform();
+    e.preventDefault();
+  });
+
+  modalImg?.addEventListener('pointermove', e => {
+    if (!viewerDragging || e.pointerId !== viewerPointerId) return;
+    viewerX = viewerDragOriginX + (e.clientX - viewerDragStartX);
+    viewerY = viewerDragOriginY + (e.clientY - viewerDragStartY);
+    applyViewerTransform();
+  });
+
+  const endViewerDrag = e => {
+    if (!viewerDragging) return;
+    if (e?.pointerId != null && viewerPointerId != null && e.pointerId !== viewerPointerId) return;
+    viewerDragging = false;
+    viewerPointerId = null;
+    applyViewerTransform();
+  };
+  modalImg?.addEventListener('pointerup', endViewerDrag);
+  modalImg?.addEventListener('pointercancel', endViewerDrag);
 
   const paint = () => {
     if (!items.length) return;
@@ -897,6 +1018,7 @@
     modalTitle.textContent = item.title || 'SIMDRON';
     modalCaption.textContent = item.caption || item.alt || '';
     modalIndex.textContent = `VIEW ${String(current+1).padStart(2,'0')} / ${String(items.length).padStart(2,'0')}`;
+    resetViewerTransform();
     const multi = items.length > 1;
     prev.hidden = !multi; next.hidden = !multi;
   };
@@ -913,6 +1035,7 @@
   const closeViewer = () => {
     modal.classList.remove('open');
     modal.setAttribute('aria-hidden','true');
+    resetViewerTransform();
     modalImg.removeAttribute('src');
     document.body.classList.remove('modal-open');
   };
