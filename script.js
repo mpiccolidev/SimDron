@@ -962,8 +962,49 @@
   if (modalStage && !modalStage.querySelector('.image-viewer-hint')) {
     const hint = document.createElement('div');
     hint.className = 'image-viewer-hint';
-    hint.textContent = 'WHEEL: ZOOM  ·  DRAG: PAN  ·  DOUBLE CLICK: RESET';
+    hint.textContent = 'ZOOM · DRAG TO PAN';
     modalStage.appendChild(hint);
+  }
+
+  if (modalStage && !modalStage.querySelector('.image-viewer-tools')) {
+    const tools = document.createElement('div');
+    tools.className = 'image-viewer-tools';
+    tools.innerHTML = `
+      <button type="button" data-viewer-zoom-out aria-label="Alejar imagen">−</button>
+      <span data-viewer-scale>100%</span>
+      <button type="button" data-viewer-zoom-in aria-label="Acercar imagen">+</button>
+      <button type="button" class="fit" data-viewer-fit>AJUSTAR</button>
+    `;
+    modalStage.appendChild(tools);
+
+    const scaleLabel = tools.querySelector('[data-viewer-scale]');
+    const syncScaleLabel = () => {
+      if (scaleLabel) scaleLabel.textContent = `${Math.round(viewerScale * 100)}%`;
+    };
+
+    tools.querySelector('[data-viewer-zoom-in]')?.addEventListener('click', e => {
+      e.stopPropagation();
+      const rect = modalStage.getBoundingClientRect();
+      zoomViewerAt(rect.left + rect.width / 2, rect.top + rect.height / 2, viewerScale * 1.25);
+      syncScaleLabel();
+    });
+    tools.querySelector('[data-viewer-zoom-out]')?.addEventListener('click', e => {
+      e.stopPropagation();
+      const rect = modalStage.getBoundingClientRect();
+      zoomViewerAt(rect.left + rect.width / 2, rect.top + rect.height / 2, viewerScale / 1.25);
+      syncScaleLabel();
+    });
+    tools.querySelector('[data-viewer-fit]')?.addEventListener('click', e => {
+      e.stopPropagation();
+      resetViewerTransform();
+      syncScaleLabel();
+    });
+
+    const originalApply = applyViewerTransform;
+    applyViewerTransform = () => {
+      originalApply();
+      syncScaleLabel();
+    };
   }
 
   modalStage?.addEventListener('wheel', e => {
