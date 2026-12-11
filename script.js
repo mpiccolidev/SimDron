@@ -1000,11 +1000,6 @@
       syncScaleLabel();
     });
 
-    const originalApply = applyViewerTransform;
-    applyViewerTransform = () => {
-      originalApply();
-      syncScaleLabel();
-    };
   }
 
   modalStage?.addEventListener('wheel', e => {
@@ -1012,12 +1007,14 @@
     e.preventDefault();
     const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
     zoomViewerAt(e.clientX, e.clientY, viewerScale * factor);
+    modalStage.querySelector('[data-viewer-scale]')?.replaceChildren(document.createTextNode(`${Math.round(viewerScale * 100)}%`));
   }, { passive:false });
 
   modalImg?.addEventListener('dblclick', e => {
     e.preventDefault();
     if (viewerScale > 1.001) resetViewerTransform();
     else zoomViewerAt(e.clientX, e.clientY, 2.25);
+    modalStage?.querySelector('[data-viewer-scale]')?.replaceChildren(document.createTextNode(`${Math.round(viewerScale * 100)}%`));
   });
 
   modalImg?.addEventListener('pointerdown', e => {
