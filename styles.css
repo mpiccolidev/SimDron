@@ -1094,3 +1094,30 @@ h1{font-size:clamp(3.25rem,6.3vw,6.7rem);max-width:9.2ch;margin-top:24px}h1 em{f
 .controller-calibration-hint span{
   color:#a2abab;font:600 .5rem var(--mono);line-height:1.35
 }
+
+/* Viewer controls v2 */
+.image-viewer-tools{
+  position:absolute;z-index:6;right:12px;bottom:12px;
+  display:flex;align-items:center;gap:5px;
+  padding:5px;border:1px solid rgba(255,255,255,.14);
+  background:rgba(5,6,6,.84);backdrop-filter:blur(8px);
+}
+.image-viewer-tools button{
+  min-width:32px;height:30px;border:1px solid #3a4141;background:#0b0d0d;
+  color:#e7ebeb;font:800 .65rem var(--mono);cursor:pointer;padding:0 8px
+}
+.image-viewer-tools button:hover{border-color:var(--accent);color:var(--accent)}
+.image-viewer-tools button.fit{min-width:62px;font-size:.48rem;letter-spacing:.05em}
+.image-viewer-tools span{
+  min-width:46px;text-align:center;color:#9ea7a7;font:700 .5rem var(--mono)
+}
+.image-viewer-hint{left:12px;transform:none;bottom:12px}
+.image-dialog-stage img{
+  max-width:calc(100% - 24px);
+  max-height:calc(100% - 24px);
+}
+@media(max-width:700px){
+  .image-viewer-tools{right:8px;bottom:8px}
+  .image-viewer-hint{display:none}
+  .image-viewer-tools button.fit{min-width:54px}
+}
